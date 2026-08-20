@@ -1,0 +1,12 @@
+[Unit]
+Description=InstaHelper Microservice Container Service
+After=docker.service
+Requires=docker.service
+
+[Service]
+Restart=always
+ExecStart=/usr/bin/docker start -a instahelper-app
+ExecStop=/usr/bin/docker stop -t 2 instahelper-app
+
+[Install]
+WantedBy=multi-user.target

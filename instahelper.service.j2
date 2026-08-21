@@ -5,7 +5,12 @@ Requires=docker.service
 
 [Service]
 Restart=always
-ExecStart=/usr/bin/docker start -a instahelper-app
+# Предварительная очистка старого контейнера перед стартом
+ExecStartPre=-/usr/bin/docker stop instahelper-app
+ExecStartPre=-/usr/bin/docker rm instahelper-app
+# Запуск чистого контейнера с динамической подстановкой версии образа
+ExecStart=/usr/bin/docker run --name instahelper-app -p 8080:8080 {{ docker_image_name }}:{{ docker_image_version }}
+# Корректная остановка службы
 ExecStop=/usr/bin/docker stop -t 2 instahelper-app
 
 [Install]

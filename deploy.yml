@@ -1,5 +1,5 @@
 ---
-- name: Деплой микросервиса InstaHelper в Docker-контейнер
+- name: Деплой микросервиса InstaHelper через systemd сервис
   hosts: app_nodes
   become: true
   gather_facts: false
@@ -20,32 +20,19 @@
         state: directory
         mode: '0755'
 
-    # 2. Остановка и удаление старого контейнера при его наличии
-    - name: Удаление предыдущего контейнера приложения
-      docker_container:
-        name: instahelper-app
-        state: absent
-
-    # 3. Запуск Docker-контейнера с указанной версией образа на порту 8080
-    - name: Запуск Docker-контейнера со свежей версией образа
-      docker_container:
-        name: instahelper-app
-        image: "{{ docker_image_name }}:{{ docker_image_version }}"
-        state: started
-        restart_policy: always
-        published_ports:
-          - "8080:8080"
-
-    # 4. Генерация и размещение systemd unit-файла для контроля службы
-    - name: Создание и настройка systemd-сервиса для автозапуска
+    # 2. Перенос и подстановка переменных напрямую в systemd unit-файл
+    - name: Создание и настройка конфигурации службы автозапуска
       template:
         src: instahelper.service.j2
         dest: /etc/systemd/system/instahelper.service
         mode: '0644'
-      notify: Reload systemd
+      notify: Restart instahelper service
 
   handlers:
-    # Перезапуск демона systemd при изменении конфигурационных файлов службы
-    - name: Reload systemd
+    # Единый триггер для перезапуска демона и обновления контейнера службы
+    - name: Restart instahelper service
       systemd:
+        name: instahelper
         daemon_reload: yes
+        state: restarted
+        enabled: yes

@@ -19,7 +19,7 @@ test_job:
   services:
     - docker:24.0.7-dind
   before_script:
-    - apk add --no-cache bash golang
+    - apk add --no-cache bash go
   script:
     - chmod +x run-tests.sh
     - ./run-tests.sh

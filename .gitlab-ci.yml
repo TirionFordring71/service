@@ -15,9 +15,12 @@ build_job:
     expire_in: 1 hour
 test_job:
   stage: test
-  image: golang:1.22-alpine
+  image: docker:24.0.7-cli
+  services:
+    - docker:24.0.7-dind
+  before_script:
+    - apk add --no-cache bash golang
   script:
-    - apk add --no-cache bash
     - chmod +x run-tests.sh
     - ./run-tests.sh
 release_job:

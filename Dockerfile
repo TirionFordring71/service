@@ -1,14 +1,13 @@
-FROM golang:1.16.6-alpine3.14 as builder
-RUN mkdir /build
+FROM golang:1.22-alpine AS builder
 WORKDIR /build
-COPY . . /build/
-
+COPY go.mod go.sum ./
 RUN go mod download
-RUN GO111MODULE=on CGO_ENABLED=0 GOOS=linux go build -o app cmd/server/app.go
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o instahelper cmd/server/app.go
 
-FROM alpine:3.14
-COPY --from=builder /build/app .
-
+FROM alpine:3.19
+RUN apk --no-cache add ca-certificates tzdata
+WORKDIR /app
+COPY --from=builder /build/instahelper .
 EXPOSE 8080
-
-CMD ["./app"]
+CMD ["./instahelper"]

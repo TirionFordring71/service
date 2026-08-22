@@ -17,6 +17,7 @@ test_job:
   stage: test
   image: golang:1.22-alpine
   script:
+    - apk add --no-cache bash
     - chmod +x run-tests.sh
     - ./run-tests.sh
 release_job:

@@ -15,9 +15,9 @@ build_job:
     expire_in: 1 hour
 test_job:
   stage: test
-  image: docker:24.0.7-cli
+  image: docker:27.3.1-cli
   services:
-    - docker:24.0.7-dind
+    - docker:27.3.1-dind
   before_script:
     - apk add --no-cache bash go
   script:

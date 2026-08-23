@@ -26,7 +26,6 @@ test_job:
     - apk add --no-cache bash go make git
   script:
     - chmod +x run-tests.sh
-    - cd .. && export PWD=$(pwd)/service && cd service
     - ./run-tests.sh
 
 release_job:

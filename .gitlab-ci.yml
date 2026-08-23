@@ -38,7 +38,7 @@ release_job:
   dependencies: []
   before_script:
     - if [ -f "$DOCKER_PASSWORD" ]; then TOKEN=$(cat "$DOCKER_PASSWORD"); else TOKEN="$DOCKER_PASSWORD"; fi
-    - echo "$TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+    - echo -n "$TOKEN" | tr -d '\r\n' | docker login -u "$DOCKER_USER" --password-stdin
   script:
     - docker build -t $DOCKER_USER/instahelper:$CI_COMMIT_SHORT_SHA -t $DOCKER_USER/instahelper:latest .
     - docker push $DOCKER_USER/instahelper:$CI_COMMIT_SHORT_SHA

@@ -34,7 +34,7 @@ release_job:
   services:
     - docker:27.3.1-dind
   before_script:
-    - tr -d '\r\n' < "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin
+    - docker login -u "$DOCKER_USER" -p "$DOCKER_PASSWORD"
   script:
     - docker build -t $DOCKER_USER/instahelper:$CI_COMMIT_SHORT_SHA -t $DOCKER_USER/instahelper:latest .
     - docker push $DOCKER_USER/instahelper:$CI_COMMIT_SHORT_SHA

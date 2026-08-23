@@ -7,8 +7,8 @@
   vars:
     # Версия (тег) Docker-образа для развертывания
     docker_image_version: "latest"
-    # Наименование целевого репозитория на Docker Hub
-    docker_image_name: "arturanubis71/instahelper"
+    # Наименование локального репозитория (без привязки к Docker Hub)
+    docker_image_name: "instahelper"
     # Рабочая директория приложения на удаленном сервере
     app_dir: "/opt/instahelper"
 
@@ -19,6 +19,17 @@
         path: "{{ app_dir }}"
         state: directory
         mode: '0755'
+
+    # 1.1 Перенос скомпилированного Docker-архива на удаленные хосты
+    - name: Копирование архива Docker-образа на целевые ноды
+      copy:
+        src: instahelper.tar
+        dest: /tmp/instahelper.tar
+        mode: '0644'
+
+    # 1.2 Распаковка и загрузка образа в локальный докер-демон ноды
+    - name: Импорт Docker-образа из архива
+      shell: docker load -i /tmp/instahelper.tar
 
     # 2. Перенос и подстановка переменных напрямую в systemd unit-файл
     - name: Создание и настройка конфигурации службы автозапуска

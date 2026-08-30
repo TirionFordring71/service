@@ -46,17 +46,39 @@ release_job:
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "uat"'
 
-deploy_job:
+deploy_uat_job:
   stage: deploy
   image: alpine:3.19
   before_script:
-    - apk add --no-cache ansible openssh-client
+    - apk add --no-cache ansible openssh-client git
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+    # Динамическое клонирование инфраструктурного репозитория через токен текущей сессии
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
   script:
-    - ansible-playbook -i inventory.ini deploy.yml
+    # Запуск деплоя с указанием путей внутри склонированного репозитория infra
+    - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/deploy_agents.yml
   rules:
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "uat"'
+    - if: '$CI_COMMIT_BRANCH == "uat"'
+
+deploy_prod_job:
+  stage: deploy
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache ansible openssh-client git
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+    # Динамическое клонирование инфраструктурного репозитория через токен текущей сессии
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
+  script:
+    # Запуск боевого деплоя на продакшен хосты
+    - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/deploy_agents.yml
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual

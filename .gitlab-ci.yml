@@ -56,10 +56,13 @@ deploy_uat_job:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
-    # Динамическое клонирование инфраструктурного репозитория через токен текущей сессии
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
   script:
-    # Запуск деплоя с указанием путей внутри склонированного репозитория infra
+    # 1. Базовая подготовка тестовых хостов (Установка Docker)
+    - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/install_docker.yml
+    # 2. Деплой самого приложения
+    - ansible-playbook -i infra_repo/environments/uat/hosts deploy.yml
+    # 3. Деплой агентов мониторинга Node Exporter
     - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/deploy_agents.yml
   rules:
     - if: '$CI_COMMIT_BRANCH == "uat"'
@@ -74,11 +77,16 @@ deploy_prod_job:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
-    # Динамическое клонирование инфраструктурного репозитория через токен текущей сессии
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
   script:
-    # Запуск боевого деплоя на продакшен хосты
+    # 1. Базовая подготовка боевых хостов продакшена (Установка Docker)
+    - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/install_docker.yml
+    # 2. Боевой деплой приложения на чистый Docker
+    - ansible-playbook -i infra_repo/environments/prod/hosts deploy.yml
+    # 3. Боевой деплой агентов мониторинга
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/deploy_agents.yml
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual
+
+

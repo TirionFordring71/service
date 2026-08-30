@@ -81,10 +81,13 @@ deploy_prod_job:
   script:
     # 1. Базовая подготовка боевых хостов продакшена (Установка Docker)
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/install_docker.yml
-    # 2. Боевой деплой приложения на чистый Docker
+    # 2. Боевой деплой приложения
     - ansible-playbook -i infra_repo/environments/prod/hosts deploy.yml
-    # 3. Боевой деплой агентов мониторинга
+    # 3. Боевой деплой агентов мониторинга Node Exporter
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/deploy_agents.yml
+    # 4. Автоматическое обновление конфигурации Prometheus на управляющей ноде
+    - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/monitoring.yml
+
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual

@@ -85,9 +85,7 @@ deploy_prod_job:
     - ansible-playbook -i infra_repo/environments/prod/hosts deploy.yml
     # 3. Боевой деплой агентов мониторинга Node Exporter
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/deploy_agents.yml
-    # 4. Автоматическое обновление конфигурации Prometheus на управляющей ноде
-    - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/monitoring.yml
-
+    
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual

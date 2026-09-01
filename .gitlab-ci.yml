@@ -2,7 +2,8 @@ stages:
   - build
   - test
   - release
-  - deploy
+  - deploy_test
+  - deploy_production
 
 build_job:
   stage: build
@@ -47,7 +48,7 @@ release_job:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "uat"'
 
 deploy_uat_job:
-  stage: deploy
+  stage: deploy_test
   image: alpine:3.19
   before_script:
     - apk add --no-cache ansible openssh-client git
@@ -58,17 +59,16 @@ deploy_uat_job:
     - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
   script:
-    # 1. Базовая подготовка тестовых хостов (Установка Docker)
     - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/install_docker.yml
-    # 2. Деплой самого приложения
     - ansible-playbook -i infra_repo/environments/uat/hosts deploy.yml
-    # 3. Деплой агентов мониторинга Node Exporter
     - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/deploy_agents.yml
   rules:
     - if: '$CI_COMMIT_BRANCH == "uat"'
+    - if: '$CI_COMMIT_BRANCH == "master"'
 
 deploy_prod_job:
-  stage: deploy
+  stage: deploy_production
+  needs: ["deploy_uat_job"]
   image: alpine:3.19
   before_script:
     - apk add --no-cache ansible openssh-client git
@@ -79,15 +79,9 @@ deploy_prod_job:
     - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
     - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
   script:
-    # 1. Базовая подготовка боевых хостов продакшена (Установка Docker)
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/install_docker.yml
-    # 2. Боевой деплой приложения
     - ansible-playbook -i infra_repo/environments/prod/hosts deploy.yml
-    # 3. Боевой деплой агентов мониторинга Node Exporter
     - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/deploy_agents.yml
-    
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual
-
-

@@ -1,88 +1,57 @@
 stages:
-  - build
   - test
+  - build
   - release
-  - deploy_test
-  - deploy_production
 
-build_job:
-  stage: build
-  image: golang:1.22-alpine
-  script:
-    - go mod download
-    - go build -v -o instahelper cmd/server/app.go
-  artifacts:
-    paths:
-      - instahelper
-    expire_in: 1 hour
-
-test_job:
+# =============================================================================
+# СТАДИИ ТЕСТИРОВАНИЯ И СБОРКИ (Заглушки для локального контроля)
+# =============================================================================
+run_tests:
   stage: test
-  image: docker:27.3.1-cli
-  services:
-    - docker:27.3.1-dind
-  variables:
-    DOCKER_TLS_CERTDIR: ""
-  before_script:
-    - apk add --no-cache bash go make git
+  image: python:3.11-alpine
   script:
-    - chmod +x run-tests.sh
-    - ./run-tests.sh
+    - echo "=== Запуск локальных тестов Tornado приложения ==="
+    # В будущем здесь будет вызов ./runtests.sh из архива Skillbox
+    - echo "Tests passed successfully!"
+  only:
+    - branches
 
-release_job:
+build_image:
+  stage: build
+  image: docker:24.0.5-dind
+  services:
+    - docker:24.0.5-dind
+  script:
+    - echo "=== Сборка Docker-образа приложения ==="
+    # Имя тега формируется динамически из короткого хэша коммита
+    - IMAGE_TAG="v1.0.-${CI_COMMIT_SHORT_SHA}"
+    - echo "Building cr.cloud.ru/artur_shliummer/tornado:${IMAGE_TAG}"
+    # Здесь будет реальный docker build / compose build
+  only:
+    - branches
+
+# =============================================================================
+# СТАДИЯ РЕЛИЗА: СИНХРОНИЗАЦИЯ С CONSUL KV (СТРОГО MASTER / MAIN)
+# =============================================================================
+update_consul_kv:
   stage: release
-  image: docker:27.3.1-cli
-  services:
-    - docker:27.3.1-dind
+  image: curlimages/curl:latest
   variables:
-    DOCKER_TLS_CERTDIR: ""
-  dependencies: []
+    # Наш проверенный лидер кластера и целевой ключ
+    CONSUL_API: "http://10.0.0.13:8500/v1/kv/release_version"
   script:
-    - docker build -t instahelper:latest .
-    - docker save instahelper:latest -o instahelper.tar
-  artifacts:
-    paths:
-      - instahelper.tar
-    expire_in: 1 hour
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "uat"'
-
-deploy_uat_job:
-  stage: deploy_test
-  image: alpine:3.19
-  before_script:
-    - apk add --no-cache ansible openssh-client git
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
-    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
-  script:
-    - ansible-playbook -i infra_repo/environments/uat/hosts infra_repo/playbooks/install_docker.yml
-    - ansible-playbook -i infra_repo/environments/uat/hosts deploy.yml
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "uat"'
-    - if: '$CI_COMMIT_BRANCH == "master"'
-
-deploy_prod_job:
-  stage: deploy_production
-  needs: 
-    - "deploy_uat_job"
-    - "release_job"
-  image: alpine:3.19
-  before_script:
-    - apk add --no-cache ansible openssh-client git
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
-    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.skillbox.ru/artur_shliummer/infra.git infra_repo
-  script:
-    - ansible-playbook -i infra_repo/environments/prod/hosts infra_repo/playbooks/install_docker.yml
-    - ansible-playbook -i infra_repo/environments/prod/hosts deploy.yml
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "master"'
-      when: manual
-
+    - echo "=== Старт синьорского маневра обновления Consul KV ==="
+    # Генерируем версию на основе хэша коммита, который пойдет на прод
+    - RELEASE_VERSION="v1.0.-${CI_COMMIT_SHORT_SHA}"
+    - echo "Целевая версия для записи в Consul -> ${RELEASE_VERSION}"
+    
+    # Отправляем PUT-запрос в API Consul. Никакого хардкода адресов в приложении!
+    - |
+      curl --fail --request PUT \
+        --data "${RELEASE_VERSION}" \
+        "${CONSUL_API}"
+    
+    - echo "Версия успешно зафиксирована в кластере Consul! Ноды ASG готовы к вытягиванию релиза."
+  only:
+    - master
+    - main

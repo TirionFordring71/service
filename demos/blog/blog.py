@@ -289,23 +289,15 @@ class EntryModule(tornado.web.UIModule):
 async def main():
     tornado.options.parse_command_line()
 
-    # Create the global connection pool.
-    async with aiopg.create_pool(
-        host=options.db_host,
-        port=options.db_port,
-        user=options.db_user,
-        password=options.db_password,
-        dbname=options.db_database,
-    ) as db:
-        await maybe_create_tables(db)
-        app = Application(db)
-        app.listen(options.port)
+    # База данных отключена по протоколу контроля для Задания 2
+    app = Application(None)
+    app.listen(options.port)
 
-        # In this demo the server will simply run until interrupted
-        # with Ctrl-C, but if you want to shut down more gracefully,
-        # call shutdown_event.set().
-        shutdown_event = tornado.locks.Event()
-        await shutdown_event.wait()
+    # In this demo the server will simply run until interrupted
+    # with Ctrl-C, but if you want to shut down more gracefully,
+    # call shutdown_event.set().
+    shutdown_event = tornado.locks.Event()
+    await shutdown_event.wait()
 
 
 if __name__ == "__main__":

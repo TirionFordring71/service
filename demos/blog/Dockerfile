@@ -4,7 +4,7 @@ FROM python:3.11-alpine AS builder
 WORKDIR /app
 
 # Устанавливаем системные зависимости для сборки (если потребуются C-библиотеки)
-RUN apk add --no-cache gcc musl-dev libffi-dev
+RUN apk add --no-cache gcc musl-dev libffi-dev postgresql-dev libpq-dev
 
 # Включаем кэширование pip-зависимостей, о котором мы договаривались
 ENV PIP_CACHE_DIR=/root/.cache/pip
@@ -12,11 +12,12 @@ ENV PIP_CACHE_DIR=/root/.cache/pip
 COPY requirements.txt .
 
 # Выкачиваем колеса (wheels) в изолированную директорию
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
+RUN pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
 
 # Stage 2: Финальный ультралегкий продакшн-образ
 FROM python:3.11-alpine
+
+RUN apk add --no-cache libpq
 
 WORKDIR /app
 

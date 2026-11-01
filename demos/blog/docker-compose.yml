@@ -1,15 +1,26 @@
-postgres:
-  image: postgres:10.3
-  environment:
-    POSTGRES_USER: blog
-    POSTGRES_PASSWORD: blog
-    POSTGRES_DB: blog
-  ports:
-    - "3306"
-blog:
-  build: .
-  links:
-    - postgres
-  ports:
-    - "8888:8888"
-  command: --db_host=postgres
+version: '3.8'
+
+services:
+  # Основной сервис приложения (понадобится для тестов)
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tornado-app:local
+    volumes:
+      - .:/app
+
+  # Команда run tests: запуск локального скрипта тестирования Tornado
+  run-tests:
+    image: tornado-app:local
+    volumes:
+      - .:/app
+    command: /bin/sh -c "pip install -r requirements.txt && sh runtests.sh"
+
+  # Команда run fmt: проверка стиля Python-кода с помощью flake8
+  run-fmt:
+    image: python:3.11-alpine
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: /bin/sh -c "pip install flake8 && flake8 blog.py"

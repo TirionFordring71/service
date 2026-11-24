@@ -4,8 +4,8 @@ stages:
   - release
 
 variables:
-  REGISTRY_URL: "cr.cloud.ru"
-  IMAGE_NAME: "cr.cloud.ru/artur_shliummer/tornado-blog"
+  REGISTRY_URL: "docker.io"
+  IMAGE_NAME: "anubis2004/tornado-blog"
   IMAGE_TAG: "v1.0-${CI_COMMIT_SHORT_SHA}"
   CONSUL_API: "http://10.0.0.13:8500/v1/kv/release_version"
 

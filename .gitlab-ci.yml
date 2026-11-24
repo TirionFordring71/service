@@ -28,11 +28,7 @@ run_tests:
 # =============================================================================
 build_image:
   stage: build
-  image: docker:24.0.5
-  services:
-    - docker:24.0.5-dind
-  variables:
-    DOCKER_TLS_CERTDIR: ""
+  image: docker:27-cli
   before_script:
     - echo "${DOCKER_PASSWORD}" | docker login "${REGISTRY_URL}" -u "${DOCKER_USER}" --password-stdin
   script:

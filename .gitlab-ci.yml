@@ -3,55 +3,59 @@ stages:
   - build
   - release
 
+variables:
+  REGISTRY_URL: "cr.cloud.ru"
+  IMAGE_NAME: "cr.cloud.ru/artur_shliummer/tornado-blog"
+  IMAGE_TAG: "v1.0-${CI_COMMIT_SHORT_SHA}"
+  CONSUL_API: "http://10.0.0.13:8500/v1/kv/release_version"
+
 # =============================================================================
-# СТАДИИ ТЕСТИРОВАНИЯ И СБОРКИ (Заглушки для локального контроля)
+# 1. ТЕСТИРОВАНИЕ ПРИЛОЖЕНИЯ TORNADO
 # =============================================================================
 run_tests:
   stage: test
-  image: python:3.11-alpine
+  image: python:3.11-slim
   script:
-    - echo "=== Запуск локальных тестов Tornado приложения ==="
-    # В будущем здесь будет вызов ./runtests.sh из архива Skillbox
-    - echo "Tests passed successfully!"
-  only:
-    - branches
-
-build_image:
-  stage: build
-  image: docker:24.0.5-dind
-  services:
-    - docker:24.0.5-dind
-  script:
-    - echo "=== Сборка Docker-образа приложения ==="
-    # Имя тега формируется динамически из короткого хэша коммита
-    - IMAGE_TAG="v1.0.-${CI_COMMIT_SHORT_SHA}"
-    - echo "Building cr.cloud.ru/artur_shliummer/tornado:${IMAGE_TAG}"
-    # Здесь будет реальный docker build / compose build
+    - echo "=== Установка пакета и запуск тестов Tornado ==="
+    - pip install --no-cache-dir -e .
+    - python -m tornado.test.runtests tornado.test.web_test
+    - echo "Тесты успешно пройдены!"
   only:
     - branches
 
 # =============================================================================
-# СТАДИЯ РЕЛИЗА: СИНХРОНИЗАЦИЯ С CONSUL KV (СТРОГО MASTER / MAIN)
+# 2. СБОРКА И ПУБЛИКАЦИЯ DOCKER-ОБРАЗА В REGISTRY
+# =============================================================================
+build_image:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo "${DOCKER_PASSWORD}" | docker login "${REGISTRY_URL}" -u "${DOCKER_USER}" --password-stdin
+  script:
+    - echo "=== Сборка Docker-образа ${IMAGE_NAME}:${IMAGE_TAG} ==="
+    - docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" demos/blog
+    - echo "=== Публикация образа в Cloud.ru Registry ==="
+    - docker push "${IMAGE_NAME}:${IMAGE_TAG}"
+  only:
+    - branches
+
+# =============================================================================
+# 3. СТАДИЯ РЕЛИЗА: ЗАПИСЬ ВЕРСИИ ОПУБЛИКОВАННОГО ОБРАЗА В CONSUL KV
 # =============================================================================
 update_consul_kv:
   stage: release
   image: curlimages/curl:latest
-  variables:
-    # Наш проверенный лидер кластера и целевой ключ
-    CONSUL_API: "http://10.0.0.13:8500/v1/kv/release_version"
   script:
-    - echo "=== Старт синьорского маневра обновления Consul KV ==="
-    # Генерируем версию на основе хэша коммита, который пойдет на прод
-    - RELEASE_VERSION="v1.0.-${CI_COMMIT_SHORT_SHA}"
-    - echo "Целевая версия для записи в Consul -> ${RELEASE_VERSION}"
-    
-    # Отправляем PUT-запрос в API Consul. Никакого хардкода адресов в приложении!
+    - echo "=== Запись релизной версии ${IMAGE_TAG} в Consul KV ==="
     - |
-      curl --fail --request PUT \
-        --data "${RELEASE_VERSION}" \
+      curl --fail --silent --show-error --request PUT \
+        --data "${IMAGE_TAG}" \
         "${CONSUL_API}"
-    
-    - echo "Версия успешно зафиксирована в кластере Consul! Ноды ASG готовы к вытягиванию релиза."
+    - echo "Версия ${IMAGE_TAG} успешно записана в Consul KV (${CONSUL_API})."
   only:
     - master
     - main

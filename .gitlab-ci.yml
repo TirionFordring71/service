@@ -33,7 +33,7 @@ build_image:
     - CLEAN_USER=$(printf '%s' "${DOCKER_USER}" | tr -d ' \r\n\t')
     - CLEAN_PASS=$(printf '%s' "${DOCKER_PASSWORD}" | tr -d ' \r\n\t')
     - echo "User length=${#CLEAN_USER}, Pass length=${#CLEAN_PASS}"
-    - printf '%s' "${CLEAN_PASS}" | docker login "${REGISTRY_URL}" -u "${CLEAN_USER}" --password-stdin
+    - printf '%s' "${CLEAN_PASS}" | docker login -u "$(echo "${CLEAN_USER}" | tr '[:upper:]' '[:lower:]')" --password-stdin
   script:
     - echo "=== Сборка Docker-образа ${IMAGE_NAME}:${IMAGE_TAG} ==="
     - docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" demos/blog

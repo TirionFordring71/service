@@ -58,3 +58,4 @@ update_consul_kv:
   only:
     - master
     - main
+    - merge_requests

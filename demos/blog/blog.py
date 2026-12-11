@@ -14,7 +14,6 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
-import aiopg
 import asyncio
 import bcrypt
 import markdown
@@ -134,10 +133,12 @@ class BaseHandler(tornado.web.RequestHandler):
     async def any_author_exists(self):
         return bool(await self.query("SELECT * FROM authors LIMIT 1"))
 
+
 class HealthHandler(tornado.web.RequestHandler):
     def get(self):
         self.set_status(200)
         self.write("OK\n")
+
 
 class HomeHandler(BaseHandler):
     async def get(self):
@@ -152,6 +153,7 @@ class HomeHandler(BaseHandler):
             self.redirect("/compose")
             return
         self.render("home.html", entries=entries)
+
 
 class EntryHandler(BaseHandler):
     async def get(self, slug):

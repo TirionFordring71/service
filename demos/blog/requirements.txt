@@ -1,7 +1,6 @@
 aiopg
 bcrypt
 markdown
-psycopg2
 tornado
 psycopg2-binary==2.9.9
 async-timeout==4.0.3

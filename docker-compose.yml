@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: ./demos/blog
+      dockerfile: Dockerfile
+    image: tornado-app:local
+    ports:
+      - "8888:8888"
+
+  tests:
+    build:
+      context: ./demos/blog
+      dockerfile: Dockerfile
+    image: tornado-app:local
+    working_dir: /app
+    command: >
+      /bin/sh -c "python -c 'import blog; print(\"Import blog.py OK\")' &&
+      python -m tornado.test.runtests tornado.test.web_test"
+
+  fmt:
+    image: python:3.11-slim
+    volumes:
+      - ./demos/blog:/app
+      - pip_cache:/root/.cache/pip
+    working_dir: /app
+    command: /bin/sh -c "pip install flake8 && flake8 --max-line-length=120 blog.py"
+
+volumes:
+  pip_cache:

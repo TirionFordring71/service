@@ -34,6 +34,25 @@ run_tests:
     - if: '$CI_COMMIT_BRANCH'
 
 # ==============================================================================
+# 1.1. СТАТИЧЕСКИЙ АНАЛИЗ КОДА В SONARQUBE
+# ==============================================================================
+sonarqube_check:
+  stage: test
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - echo "=== Запуск статического анализа кода в SonarQube ==="
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}" -Dsonar.token="${SONAR_TOKEN}"
+    - echo "Анализ кода и проверка Quality Gate успешно завершены!"
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# ==============================================================================
 # 2. СБОРКА И ПУБЛИКАЦИЯ DOCKER-ОБРАЗА В REGISTRY
 # ==============================================================================
 build_image:
@@ -41,6 +60,7 @@ build_image:
   image: docker:27-cli
   needs:
     - run_tests
+    - sonarqube_check
   before_script:
     - CLEAN_USER=$(printf '%s' "${DOCKER_USER}" | tr -d ' \r\n\t')
     - CLEAN_PASS=$(printf '%s' "${DOCKER_PASSWORD}" | tr -d ' \r\n\t')
